@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>find_you — Eje Intestino-Cerebro</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #121621;
+      --surface-2: #191f2e;
+      --border: #283147;
+      --text: #eef2f9;
+      --muted: #8f9bb3;
+      --teal: #2dd4bf;
+      --teal-dim: rgba(45, 212, 191, 0.14);
+      --rose: #fb7185;
+      --rose-dim: rgba(251, 113, 133, 0.15);
+      --purple: #c084fc;
+      --purple-dim: rgba(192, 132, 252, 0.15);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #171b2a 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 18px 14px 32px;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--rose), var(--purple));
+      color: #090b10;
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .state-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #0d1018;
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .switch-btn {
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .switch-btn:hover {
+      color: var(--text);
+    }
+
+    .switch-btn.active-basal {
+      background: var(--teal-dim);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .switch-btn.active-altered {
+      background: var(--rose-dim);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--teal);
+    }
+
+    .pill.warn {
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.45);
+      background: var(--rose-dim);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #080a0f;
+    }
+
+    #axisCanvas {
+      display: block;
+      width: 100%;
+      height: 350px;
+    }
+
+    .state-points {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .point-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .point-item.altered {
+      border-left-color: var(--rose);
+    }
+
+    /* Timeline Cascada */
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--purple);
+      background: #22293e;
+    }
+
+    .btn.primary {
+      background: var(--rose-dim);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn.primary:hover {
+      background: rgba(251, 113, 133, 0.25);
+    }
+
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: all 0.16s ease;
+    }
+
+    .step-btn:hover {
+      border-color: #3e4d70;
+      color: var(--text);
+    }
+
+    .step-btn.active {
+      background: var(--rose-dim);
+      border-color: var(--rose);
+      color: var(--text);
+    }
+
+    .step-btn.done {
+      border-color: rgba(251, 113, 133, 0.45);
+      color: var(--text);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0d1018;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-btn.active .step-num {
+      background: var(--rose);
+      color: #090b10;
+      border-color: var(--rose);
+    }
+
+    .step-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .step-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Bottom Grid: Memory Test + Find the Breakpoint */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      max-width: 280px;
+      margin: 4px auto;
+      width: 100%;
+    }
+
+    .pad {
+      aspect-ratio: 1.35 / 1;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pad:hover {
+      border-color: #46577d;
+    }
+
+    .pad.lit-basal {
+      background: var(--teal);
+      color: #090b10;
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.55);
+      transform: scale(1.03);
+    }
+
+    .pad.lit-altered {
+      background: var(--rose);
+      color: #090b10;
+      box-shadow: 0 0 18px rgba(251, 113, 133, 0.55);
+      transform: scale(1.03);
+    }
+
+    .memory-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .quiz-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quiz-prompt {
+      background: #0e121c;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--purple);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--purple);
+      background: #21283c;
+    }
+
+    .quiz-opt.correct {
+      background: var(--teal-dim);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .quiz-opt.wrong {
+      background: var(--rose-dim);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .quiz-feedback {
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 38px;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .quiz-options {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">FY</div>
+        <div>
+          <h1>find_you · Eje Intestino-Cerebro</h1>
+          <p class="subtitle">Explora cómo una alteración en la microbiota termina afectando la memoria</p>
+        </div>
+      </div>
+
+      <div class="state-switch" role="group" aria-label="Estado del modelo">
+        <button id="basalBtn" class="switch-btn active-basal" type="button">Estado Basal (Equilibrio)</button>
+        <button id="alterBtn" class="switch-btn" type="button">Inducir alteración (P. goldsteinii)</button>
+      </div>
+    </header>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Mapa vivo: Intestino → Nervio Vago → Cerebro</h2>
+          <span class="pill" id="axisBadge">Equilibrio relativo</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="axisCanvas"></canvas>
+        </div>
+        <div class="state-points" id="statePoints"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Cascada paso a paso (Modelo de ratón)</h2>
+          <div class="timeline-controls">
+            <button id="playCascadeBtn" class="btn primary" type="button">Reproducir cascada</button>
+          </div>
+        </div>
+        <div class="steps-list" id="stepsList"></div>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Prueba rápida de memoria</h2>
+          <span class="pill" id="memModeBadge">Modo: Basal</span>
+        </div>
+        <div class="memory-meta">
+          <span id="memStatus">Pulsa Iniciar para memorizar la secuencia</span>
+          <strong id="memScore">Basal: - | Alterado: -</strong>
+        </div>
+        <div class="memory-grid" id="memoryGrid">
+          <button class="pad" type="button" data-pad="0">S1</button>
+          <button class="pad" type="button" data-pad="1">S2</button>
+          <button class="pad" type="button" data-pad="2">S3</button>
+          <button class="pad" type="button" data-pad="3">S4</button>
+        </div>
+        <div class="timeline-controls">
+          <button id="startMemBtn" class="btn" type="button">Iniciar prueba</button>
+          <span class="subtitle" id="memHint">En estado alterado la señal llega con interferencia.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Modo "Encuentra el punto de quiebre"</h2>
+          <span class="pill" id="quizBadge">Reto 1/4</span>
+        </div>
+        <div class="quiz-box">
+          <div class="quiz-prompt" id="quizPrompt"></div>
+          <div class="quiz-options" id="quizOptions"></div>
+          <div class="quiz-feedback" id="quizFeedback">Selecciona qué eslabón de la cadena explica la pista.</div>
+          <div class="timeline-controls">
+            <span class="subtitle" id="quizScoreText">Aciertos: 0/4</span>
+            <button id="nextQuizBtn" class="btn" type="button">Siguiente pista →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const stepsData = [
+        {
+          title: "1. Aumenta P. goldsteinii",
+          desc: "Se rompe el equilibrio del microbioma intestinal y prolifera esta bacteria."
+        },
+        {
+          title: "2. Cambian los metabolitos intestinales",
+          desc: "Las moléculas químicas producidas en el lumen modifican su perfil habitual."
+        },
+        {
+          title: "3. Se activa una respuesta inflamatoria",
+          desc: "La mucosa intestinal reacciona con señales de alerta e inflamación local."
+        },
+        {
+          title: "4. Se altera la señalización del nervio vago",
+          desc: "La vía aferente hacia el cerebro pierde su pulso fluido y transmite señal irregular."
+        },
+        {
+          title: "5. Empeora el rendimiento en pruebas de memoria",
+          desc: "La comunicación alterada repercute en el procesamiento cognitivo y la memoria."
+        }
+      ];
+
+      const quizData = [
+        {
+          prompt: "Pista 1: El secuenciado fecal muestra un desplazamiento del equilibrio basal por sobrecrecimiento de una especie específica.",
+          answer: 0,
+          options: [
+            "Aumento de P. goldsteinii",
+            "Cambio de metabolitos",
+            "Respuesta inflamatoria",
+            "Nervio vago"
+          ],
+          explain: "Correcto: el primer eslabón observado en el modelo de ratón es el aumento de P. goldsteinii."
+        },
+        {
+          prompt: "Pista 2: Las señales químicas que cruzan el epitelio hacia las terminaciones nerviosas cambian su composición.",
+          answer: 1,
+          options: [
+            "Aumento de P. goldsteinii",
+            "Cambio de metabolitos",
+            "Respuesta inflamatoria",
+            "Nervio vago"
+          ],
+          explain: "Exacto: al variar la microbiota cambian los metabolitos intestinales disponibles."
+        },
+        {
+          prompt: "Pista 3: Se detecta activación inmune local en la mucosa antes de que la señal suba al sistema nervioso central.",
+          answer: 2,
+          options: [
+            "Aumento de P. goldsteinii",
+            "Cambio de metabolitos",
+            "Respuesta inflamatoria",
+            "Nervio vago"
+          ],
+          explain: "Bien: la respuesta inflamatoria amplifica la perturbación en el tejido intestinal."
+        },
+        {
+          prompt: "Pista 4: Al revertir el desequilibrio intestinal, los pulsos hacia el cerebro recuperan ritmo y mejora la memoria. ¿Qué ruta los transporta?",
+          answer: 3,
+          options: [
+            "Aumento de P. goldsteinii",
+            "Cambio de metabolitos",
+            "Respuesta inflamatoria",
+            "Nervio vago"
+          ],
+          explain: "¡Punto de quiebre encontrado! El nervio vago es la autopista directa que conecta intestino y cerebro."
+        }
+      ];
+
+      let isAltered = false;
+      let activeStep = 0; // 0 = basal, 1..5 = cascada
+      let cascadeTimer = null;
+
+      const basalBtn = document.getElementById("basalBtn");
+      const alterBtn = document.getElementById("alterBtn");
+      const axisBadge = document.getElementById("axisBadge");
+      const statePoints = document.getElementById("statePoints");
+      const stepsList = document.getElementById("stepsList");
+      const playCascadeBtn = document.getElementById("playCascadeBtn");
+      const axisCanvas = document.getElementById("axisCanvas");
+
+      // Memory game state
+      const memModeBadge = document.getElementById("memModeBadge");
+      const memStatus = document.getElementById("memStatus");
+      const memScore = document.getElementById("memScore");
+      const startMemBtn = document.getElementById("startMemBtn");
+      const pads = Array.from(document.querySelectorAll(".pad"));
+      let memSeq = [];
+      let userStep = 0;
+      let memAccepting = false;
+      let bestBasal = null;
+      let bestAltered = null;
+
+      // Quiz state
+      const quizBadge = document.getElementById("quizBadge");
+      const quizPrompt = document.getElementById("quizPrompt");
+      const quizOptions = document.getElementById("quizOptions");
+      const quizFeedback = document.getElementById("quizFeedback");
+      const quizScoreText = document.getElementById("quizScoreText");
+      const nextQuizBtn = document.getElementById("nextQuizBtn");
+      let quizIndex = 0;
+      let quizCorrectCount = 0;
+      let quizAnswered = false;
+
+      // Particles for canvas
+      const bacteria = Array.from({ length: 26 }, (_, i) => ({
+        x: 0.14 + (i / 26) * 0.72,
+        y: 0.78 + (Math.random() - 0.5) * 0.11,
+        vx: (Math.random() - 0.5) * 0.0015,
+        phase: Math.random() * Math.PI * 2,
+        isGoldsteinii: i % 3 === 0
+      }));
+
+      const pulses = Array.from({ length: 8 }, (_, i) => ({
+        t: i / 8
+      }));
+
+      function renderStepsUI() {
+        stepsList.innerHTML = stepsData
+          .map((s, idx) => {
+            const stepNum = idx + 1;
+            const isActive = isAltered && activeStep === stepNum;
+            const isDone = isAltered && activeStep > stepNum;
+            return `
+              <button class="step-btn ${isActive ? "active" : ""} ${isDone ? "done" : ""}" type="button" data-step="${stepNum}">
+                <span class="step-num">${stepNum}</span>
+                <div>
+                  <div class="step-title">${s.title}</div>
+                  <div class="step-desc">${s.desc}</div>
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+      }
+
+      function renderPointsUI() {
+        if (!isAltered) {
+          axisBadge.textContent = "Equilibrio relativo";
+          axisBadge.className = "pill";
+          memModeBadge.textContent = "Modo: Basal";
+          memModeBadge.className = "pill";
+          statePoints.innerHTML = `
+            <div class="point-item">• Microbioma intestinal en equilibrio relativo.</div>
+            <div class="point-item">• Señales intestinales transmitidas al sistema nervioso.</div>
+            <div class="point-item">• Comunicación fluida con el cerebro.</div>
+          `;
+        } else {
+          axisBadge.textContent = `Alteración · Etapa ${activeStep}/5`;
+          axisBadge.className = "pill warn";
+          memModeBadge.textContent = "Modo: Alterado";
+          memModeBadge.className = "pill warn";
+          const current = stepsData[Math.max(0, activeStep - 1)];
+          statePoints.innerHTML = `
+            <div class="point-item altered"><strong>Etapa activa:</strong> ${current.title}</div>
+            <div class="point-item altered">${current.desc}</div>
+          `;
+        }
+      }
+
+      function setMode(altered, step = 1) {
+        isAltered = altered;
+        activeStep = altered ? Math.max(1, Math.min(5, step)) : 0;
+
+        basalBtn.classList.toggle("active-basal", !isAltered);
+        alterBtn.classList.toggle("active-altered", isAltered);
+
+        renderStepsUI();
+        renderPointsUI();
+      }
+
+      basalBtn.addEventListener("click", () => {
+        clearInterval(cascadeTimer);
+        setMode(false, 0);
+      });
+
+      alterBtn.addEventListener("click", () => {
+        clearInterval(cascadeTimer);
+        setMode(true, activeStep || 1);
+      });
+
+      stepsList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-step]");
+        if (!btn) return;
+        clearInterval(cascadeTimer);
+        setMode(true, parseInt(btn.getAttribute("data-step"), 10));
+      });
+
+      playCascadeBtn.addEventListener("click", () => {
+        clearInterval(cascadeTimer);
+        let step = 1;
+        setMode(true, step);
+        cascadeTimer = setInterval(() => {
+          step++;
+          if (step > 5) {
+            clearInterval(cascadeTimer);
+            return;
+          }
+          setMode(true, step);
+        }, 1250);
+      });
+
+      /* ==================== CANVAS ANIMATION ==================== */
+      function drawAxis() {
+        const rect = axisCanvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const dpr = window.devicePixelRatio || 1;
+          const w = Math.round(rect.width * dpr);
+          const h = Math.round(rect.height * dpr);
+          if (axisCanvas.width !== w || axisCanvas.height !== h) {
+            axisCanvas.width = w;
+            axisCanvas.height = h;
+          }
+          const ctx = axisCanvas.getContext("2d");
+          ctx.clearRect(0, 0, w, h);
+
+          const now = performance.now() * 0.001;
+          const cx = w * 0.5;
+
+          // Brain zone (top)
+          const brainY = h * 0.2;
+          const brainDegraded = isAltered && activeStep >= 5;
+          const brainColor = brainDegraded ? "#fb7185" : "#c084fc";
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(cx, brainY, 74 * dpr, 40 * dpr, 0, 0, Math.PI * 2);
+          ctx.fillStyle = brainDegraded ? "rgba(251, 113, 133, 0.14)" : "rgba(192, 132, 252, 0.14)";
+          ctx.fill();
+          ctx.lineWidth = 2.2 * dpr;
+          ctx.strokeStyle = brainColor;
+          ctx.stroke();
+          ctx.fillStyle = "#eef2f9";
+          ctx.font = `700 ${Math.round(13 * dpr)}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(brainDegraded ? "Cerebro (Memoria afectada)" : "Cerebro (Memoria)", cx, brainY);
+          ctx.restore();
+
+          // Gut zone (bottom)
+          const gutY = h * 0.78;
+          const gutInflamed = isAltered && activeStep >= 3;
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(w * 0.1, gutY - 42 * dpr, w * 0.8, 84 * dpr, 24 * dpr);
+          ctx.fillStyle = gutInflamed ? "rgba(251, 113, 133, 0.15)" : "rgba(45, 212, 191, 0.1)";
+          ctx.fill();
+          ctx.lineWidth = (gutInflamed ? 2.6 : 1.8) * dpr;
+          ctx.strokeStyle = gutInflamed ? "#fb7185" : "#2dd4bf";
+          ctx.stroke();
+
+          ctx.fillStyle = "#8f9bb3";
+          ctx.font = `600 ${Math.round(11 * dpr)}px ui-monospace, monospace`;
+          ctx.textAlign = "left";
+          ctx.fillText(
+            gutInflamed ? "INTESTINO · INFLAMACIÓN ACTIVA" : "INTESTINO · MICROBIOMA",
+            w * 0.13,
+            gutY - 26 * dpr
+          );
+          ctx.restore();
+
+          // Bacteria & Metabolites
+          bacteria.forEach((b, idx) => {
+            b.x += b.vx;
+            if (b.x < 0.14 || b.x > 0.86) b.vx *= -1;
+            const bx = b.x * w;
+            const by = (b.y + Math.sin(now * 2 + b.phase) * 0.012) * h;
+
+            const overgrowth = isAltered && activeStep >= 1;
+            const metChange = isAltered && activeStep >= 2;
+            const showRose = overgrowth && (b.isGoldsteinii || idx % 2 === 0);
+
+            ctx.beginPath();
+            ctx.arc(bx, by, (showRose ? 5.2 : 3.8) * dpr, 0, Math.PI * 2);
+            ctx.fillStyle = showRose ? "#fb7185" : metChange ? "#fbbf24" : "#2dd4bf";
+            ctx.fill();
+          });
+
+          // Vagus nerve path (Gut -> Brain)
+          const startY = gutY - 42 * dpr;
+          const endY = brainY + 40 * dpr;
+          const vagusBroken = isAltered && activeStep >= 4;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx, startY);
+          ctx.bezierCurveTo(
+            cx - 35 * dpr,
+            (startY + endY) / 2,
+            cx + 35 * dpr,
+            (startY + endY) / 2,
+            cx,
+            endY
+          );
+          ctx.lineWidth = 3 * dpr;
+          ctx.setLineDash(vagusBroken ? [8 * dpr, 7 * dpr] : []);
+          ctx.strokeStyle = vagusBroken ? "rgba(251, 113, 133, 0.75)" : "rgba(45, 212, 191, 0.65)";
+          ctx.stroke();
+          ctx.restore();
+
+          // Signal pulses along vagus
+          pulses.forEach((p) => {
+            p.t += vagusBroken ? 0.004 : 0.008;
+            if (p.t > 1) p.t = 0;
+            const t = p.t;
+            const py = startY + (endY - startY) * t;
+            const jitter = vagusBroken ? Math.sin(now * 24 + t * 20) * 9 * dpr : 0;
+            const px = cx + Math.sin(t * Math.PI * 2) * 14 * dpr + jitter;
+
+            ctx.beginPath();
+            ctx.arc(px, py, (vagusBroken ? 4 : 5) * dpr, 0, Math.PI * 2);
+            ctx.fillStyle = vagusBroken ? "#fbbf24" : "#2dd4bf";
+            ctx.fill();
+          });
+
+          // Label for Vagus nerve
+          ctx.fillStyle = vagusBroken ? "#fb7185" : "#8f9bb3";
+          ctx.font = `600 ${Math.round(11 * dpr)}px ui-monospace, monospace`;
+          ctx.textAlign = "left";
+          ctx.fillText(
+            vagusBroken ? "Nervio vago (señal alterada)" : "Nervio vago (señal estable)",
+            cx + 26 * dpr,
+            (startY + endY) / 2
+          );
+        }
+        requestAnimationFrame(drawAxis);
+      }
+
+      /* ==================== MEMORY MINI-GAME ==================== */
+      function updateMemScoreText() {
+        const b = bestBasal === null ? "-" : `${bestBasal}/4`;
+        const a = bestAltered === null ? "-" : `${bestAltered}/4`;
+        memScore.textContent = `Basal: ${b} | Alterado: ${a}`;
+      }
+
+      function playMemoryRound() {
+        memAccepting = false;
+        userStep = 0;
+        const length = 4;
+        memSeq = Array.from({ length }, () => Math.floor(Math.random() * 4));
+        memStatus.textContent = isAltered
+          ? "Observa (señal con interferencia)..."
+          : "Observa la secuencia...";
+
+        const speed = isAltered ? 360 : 620;
+        let idx = 0;
+
+        const interval = setInterval(() => {
+          if (idx >= memSeq.length) {
+            clearInterval(interval);
+            memAccepting = true;
+            memStatus.textContent = "Tu turno: repite la secuencia";
+            return;
+          }
+          const padIdx = memSeq[idx];
+          const pad = pads[padIdx];
+          const cls = isAltered ? "lit-altered" : "lit-basal";
+          pad.classList.add(cls);
+          setTimeout(() => pad.classList.remove(cls), isAltered ? 180 : 360);
+          idx++;
+        }, speed);
+      }
+
+      startMemBtn.addEventListener("click", playMemoryRound);
+
+      pads.forEach((pad) => {
+        pad.addEventListener("click", () => {
+          if (!memAccepting) return;
+          const idx = parseInt(pad.getAttribute("data-pad"), 10);
+          const cls = isAltered ? "lit-altered" : "lit-basal";
+          pad.classList.add(cls);
+          setTimeout(() => pad.classList.remove(cls), 200);
+
+          if (idx === memSeq[userStep]) {
+            userStep++;
+            if (userStep === memSeq.length) {
+              memAccepting = false;
+              memStatus.textContent = "¡Secuencia completada (4/4)!";
+              if (isAltered) bestAltered = 4;
+              else bestBasal = 4;
+              updateMemScoreText();
+            }
+          } else {
+            memAccepting = false;
+            const achieved = userStep;
+            memStatus.textContent = `Fallo en el paso ${achieved + 1} (${achieved}/4)`;
+            if (isAltered) bestAltered = Math.max(bestAltered || 0, achieved);
+            else bestBasal = Math.max(bestBasal || 0, achieved);
+            updateMemScoreText();
+          }
+        });
+      });
+
+      /* ==================== BREAKPOINT QUIZ ==================== */
+      function renderQuiz() {
+        const q = quizData[quizIndex];
+        quizAnswered = false;
+        quizBadge.textContent = `Reto ${quizIndex + 1}/${quizData.length}`;
+        quizPrompt.textContent = q.prompt;
+        quizFeedback.textContent = "Selecciona qué eslabón de la cadena explica la pista.";
+        quizOptions.innerHTML = q.options
+          .map((opt, idx) => `<button class="quiz-opt" type="button" data-qopt="${idx}">${opt}</button>`)
+          .join("");
+      }
+
+      quizOptions.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-qopt]");
+        if (!btn || quizAnswered) return;
+        quizAnswered = true;
+        const picked = parseInt(btn.getAttribute("data-qopt"), 10);
+        const q = quizData[quizIndex];
+        const allBtns = quizOptions.querySelectorAll(".quiz-opt");
+
+        if (picked === q.answer) {
+          btn.classList.add("correct");
+          quizCorrectCount++;
+          quizFeedback.textContent = q.explain;
+        } else {
+          btn.classList.add("wrong");
+          allBtns[q.answer].classList.add("correct");
+          quizFeedback.textContent = `No exactamente. ${q.explain}`;
+        }
+        quizScoreText.textContent = `Aciertos: ${quizCorrectCount}/${quizData.length}`;
+      });
+
+      nextQuizBtn.addEventListener("click", () => {
+        if (quizIndex < quizData.length - 1) {
+          quizIndex++;
+        } else {
+          quizIndex = 0;
+          quizCorrectCount = 0;
+          quizScoreText.textContent = `Aciertos: 0/${quizData.length}`;
+        }
+        renderQuiz();
+      });
+
+      // Init
+      setMode(false, 0);
+      renderQuiz();
+      updateMemScoreText();
+      requestAnimationFrame(drawAxis);
+    })();
+  </script>
+</body>
+</html>
